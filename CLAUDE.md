@@ -182,6 +182,11 @@ Docker network and runs the suite.
 script/test
 ```
 
+MockServer is scaffolding kept ready for the first outbound integration: its
+base URL reaches tests as `process.env.MOCKSERVER_URL`, and nothing uses it
+yet. Both it and its service name are deliberately generic — leave them as they
+are when branding the project.
+
 Tests are written in `integration-test/tests/`, one file per domain/workflow,
 following this shape:
 
