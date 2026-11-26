@@ -2,8 +2,8 @@ package main
 
 import (
 	"context"
+	"net/http"
 
-	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/ndemco/fantasy-draft-assistant/internal/auth"
 	"github.com/ndemco/fantasy-draft-assistant/internal/config"
@@ -12,7 +12,7 @@ import (
 
 // App holds the wired-up dependencies for the API binary.
 type App struct {
-	Router *gin.Engine
+	Router http.Handler
 	Pool   *pgxpool.Pool
 }
 

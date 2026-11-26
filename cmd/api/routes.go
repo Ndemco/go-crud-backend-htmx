@@ -1,36 +1,36 @@
 package main
 
 import (
-	"github.com/gin-gonic/gin"
+	"net/http"
+
 	"github.com/ndemco/fantasy-draft-assistant/internal/auth"
+	"github.com/ndemco/fantasy-draft-assistant/internal/httpx"
 )
 
-func newRouter(authService *auth.Service, p pages) *gin.Engine {
-	router := gin.Default()
+func newRouter(authService *auth.Service, p pages) http.Handler {
+	mux := http.NewServeMux()
 
-	router.GET("/healthz", func(c *gin.Context) {
-		c.JSON(200, gin.H{"status": "ok"})
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
 
-	router.GET("/", func(c *gin.Context) {
-		p.render(c, 200, "signup", nil)
+	// "GET /{$}" matches the root path and nothing else. A bare "GET /"
+	// would act as a catch-all and swallow every unmatched request.
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		p.render(w, http.StatusOK, "signup", nil)
 	})
 
-	v1 := router.Group("/v1")
-	v1.POST("/signup", authService.SignUpHandler)
-	v1.POST("/login", authService.LoginHandler)
-	v1.POST("/logout", authService.LogoutHandler)
+	mux.HandleFunc("POST /v1/signup", authService.SignUpHandler)
+	mux.HandleFunc("POST /v1/login", authService.LoginHandler)
+	mux.HandleFunc("POST /v1/logout", authService.LogoutHandler)
 
-	authorized := v1.Group("/")
-	authorized.Use(authService.RequireAuth())
-	authorized.GET("/me", authService.MeHandler)
+	mux.Handle("GET /v1/me", authService.RequireAuth(http.HandlerFunc(authService.MeHandler)))
 
-	webAuthorized := router.Group("/")
-	webAuthorized.Use(authService.RequireAuth())
-	webAuthorized.GET("/home", func(c *gin.Context) {
-		account := auth.AccountFromContext(c)
-		p.render(c, 200, "home", account)
-	})
+	mux.Handle("GET /home", authService.RequireAuth(http.HandlerFunc(
+		func(w http.ResponseWriter, r *http.Request) {
+			p.render(w, http.StatusOK, "home", auth.AccountFromContext(r.Context()))
+		},
+	)))
 
-	return router
+	return httpx.Chain(mux, httpx.Log, httpx.Recover)
 }

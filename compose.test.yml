@@ -12,7 +12,7 @@ services:
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_NAME: ${DB_NAME:-fantasy_draft_assistant}
+      DB_NAME: ${DB_NAME:-postgres}
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       MOCKSERVER_URL: http://mockserver:1080
@@ -21,10 +21,3 @@ services:
     entrypoint: ./docker-entrypoint.sh
     depends_on:
       - mockserver
-    networks:
-      - default
-
-networks:
-  default:
-    external: true
-    name: fantasy-draft-assistant_default

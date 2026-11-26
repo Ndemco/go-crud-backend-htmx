@@ -2,102 +2,114 @@ package auth
 
 import (
 	"errors"
+	"fmt"
 	"html"
 	"net/http"
 	"time"
 
-	"github.com/gin-gonic/gin"
+	"github.com/ndemco/fantasy-draft-assistant/internal/httpx"
 	"github.com/ndemco/fantasy-draft-assistant/internal/store"
 )
 
 type signUpRequest struct {
-	Email    string `json:"email" form:"email" binding:"required,email"`
-	Name     string `json:"name" form:"name" binding:"required"`
-	Password string `json:"password" form:"password" binding:"required,min=8"`
+	Email    string `json:"email" form:"email" validate:"required,email"`
+	Name     string `json:"name" form:"name" validate:"required"`
+	Password string `json:"password" form:"password" validate:"required,min=8"`
 }
 
-func (s *Service) SignUpHandler(c *gin.Context) {
+func (s *Service) SignUpHandler(w http.ResponseWriter, r *http.Request) {
 	var req signUpRequest
-	if err := c.ShouldBind(&req); err != nil {
-		s.respondSignUpError(c, http.StatusBadRequest, err.Error())
+	if err := httpx.Decode(r, &req); err != nil {
+		s.respondSignUpError(w, r, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	account, token, expiresAt, err := s.SignUp(c.Request.Context(), req.Email, req.Name, req.Password)
+	account, token, expiresAt, err := s.SignUp(r.Context(), req.Email, req.Name, req.Password)
 	if err != nil {
 		if errors.Is(err, store.ErrEmailTaken) {
-			s.respondSignUpError(c, http.StatusConflict, "email already registered")
+			s.respondSignUpError(w, r, http.StatusConflict, "email already registered")
 			return
 		}
-		s.respondSignUpError(c, http.StatusInternalServerError, "internal error")
+		s.respondSignUpError(w, r, http.StatusInternalServerError, "internal error")
 		return
 	}
 
-	s.setSessionCookie(c, token, expiresAt)
+	s.setSessionCookie(w, token, expiresAt)
 
-	if c.GetHeader("HX-Request") == "true" {
-		c.Header("HX-Redirect", "/home")
-		c.Status(http.StatusCreated)
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Redirect", "/home")
+		w.WriteHeader(http.StatusCreated)
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{"id": account.ID, "email": account.Email, "name": account.Name})
+	httpx.WriteJSON(w, http.StatusCreated, accountResponse(account))
 }
 
 // respondSignUpError reports a sign-up failure, rendering an HTML fragment
 // for HTMX requests (so the form can swap it into an error slot) and JSON
 // for everything else.
-func (s *Service) respondSignUpError(c *gin.Context, status int, message string) {
-	if c.GetHeader("HX-Request") == "true" {
-		c.Header("Content-Type", "text/html; charset=utf-8")
-		c.String(status, `<p class="form-error">%s</p>`, html.EscapeString(message))
+func (s *Service) respondSignUpError(w http.ResponseWriter, r *http.Request, status int, message string) {
+	if r.Header.Get("HX-Request") == "true" {
+		httpx.WriteHTML(w, status, fmt.Sprintf(`<p class="form-error">%s</p>`, html.EscapeString(message)))
 		return
 	}
-	c.JSON(status, gin.H{"error": message})
+	httpx.Error(w, status, message)
 }
 
 type loginRequest struct {
-	Email    string `json:"email" binding:"required,email"`
-	Password string `json:"password" binding:"required"`
+	Email    string `json:"email" validate:"required,email"`
+	Password string `json:"password" validate:"required"`
 }
 
-func (s *Service) LoginHandler(c *gin.Context) {
+func (s *Service) LoginHandler(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+	if err := httpx.DecodeJSON(r, &req); err != nil {
+		httpx.Error(w, http.StatusBadRequest, err.Error())
 		return
 	}
 
-	token, expiresAt, err := s.Login(c.Request.Context(), req.Email, req.Password)
+	token, expiresAt, err := s.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid email or password"})
+		httpx.Error(w, http.StatusUnauthorized, "invalid email or password")
 		return
 	}
 
-	s.setSessionCookie(c, token, expiresAt)
-	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	s.setSessionCookie(w, token, expiresAt)
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func (s *Service) LogoutHandler(c *gin.Context) {
-	if token, err := c.Cookie(SessionCookieName); err == nil && token != "" {
-		_ = s.Logout(c.Request.Context(), token)
+func (s *Service) LogoutHandler(w http.ResponseWriter, r *http.Request) {
+	if cookie, err := r.Cookie(SessionCookieName); err == nil && cookie.Value != "" {
+		_ = s.Logout(r.Context(), cookie.Value)
 	}
-	s.clearSessionCookie(c)
-	c.JSON(http.StatusOK, gin.H{"status": "ok"})
+	s.clearSessionCookie(w)
+	httpx.WriteJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
 
-func (s *Service) MeHandler(c *gin.Context) {
-	account := AccountFromContext(c)
-	c.JSON(http.StatusOK, gin.H{"id": account.ID, "email": account.Email, "name": account.Name})
+func (s *Service) MeHandler(w http.ResponseWriter, r *http.Request) {
+	httpx.WriteJSON(w, http.StatusOK, accountResponse(AccountFromContext(r.Context())))
 }
 
-func (s *Service) setSessionCookie(c *gin.Context, token string, expiresAt time.Time) {
-	maxAge := int(time.Until(expiresAt).Seconds())
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(SessionCookieName, token, maxAge, "/", "", s.secureCookies, true)
+func accountResponse(account *store.Account) map[string]any {
+	return map[string]any{"id": account.ID, "email": account.Email, "name": account.Name}
 }
 
-func (s *Service) clearSessionCookie(c *gin.Context) {
-	c.SetSameSite(http.SameSiteLaxMode)
-	c.SetCookie(SessionCookieName, "", -1, "/", "", s.secureCookies, true)
+func (s *Service) setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {
+	http.SetCookie(w, s.sessionCookie(token, int(time.Until(expiresAt).Seconds())))
+}
+
+func (s *Service) clearSessionCookie(w http.ResponseWriter) {
+	http.SetCookie(w, s.sessionCookie("", -1))
+}
+
+func (s *Service) sessionCookie(value string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name:     SessionCookieName,
+		Value:    value,
+		Path:     "/",
+		MaxAge:   maxAge,
+		Secure:   s.secureCookies,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}
 }
