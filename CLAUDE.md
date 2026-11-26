@@ -71,7 +71,9 @@ set fails as `migrate` exiting 1 against a database that doesn't exist.
 - This file — rewrite the `#` heading and the intro paragraph above to describe
   the actual project, and **delete this entire "First run" section**. It is
   one-time scaffolding; everything below it stays.
-- There is deliberately no `README.md`. This is the moment to write one.
+- `README.md` currently describes the *template*, not your project. Replace
+  it wholesale with a README for what you're actually building; don't try to
+  edit the template's one into shape.
 
 **6. Verify** — all three must pass before calling the rebrand done:
 
@@ -140,8 +142,9 @@ Both put the account on the request context — read it with
 - `cmd/api` — CRUD API + web frontend binary
 - `internal/` — shared packages (auth, config, httpx, store), not importable
   outside this module
-- `web/templates`, `web/static` — server-rendered templates and static assets,
-  served by `cmd/api`
+- `web/templates`, `web/static` — server-rendered templates (rendered by
+  `cmd/api`) and a static-asset directory that no route mounts yet; add an
+  `http.FileServer` when you need one
 - `db/migrations` — golang-migrate SQL migrations, numbered sequentially
   (`NNNNNN_description.up.sql` / `.down.sql`)
 - `integration-test` — Playwright integration tests, run against the dockerized
