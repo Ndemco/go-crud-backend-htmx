@@ -1,0 +1,14 @@
+#!/bin/bash
+
+set -e
+[ -z "${DEBUG}" ] || set -x
+
+cd "$(dirname "$0")/.."
+
+echo "===> Removing existing containers for a fresh database..."
+docker-compose -f compose.yml down
+
+echo "===> Starting app containers..."
+COMPOSE_BAKE=true docker-compose -f compose.yml build
+
+docker-compose -f compose.yml up

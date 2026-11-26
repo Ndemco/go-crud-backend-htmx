@@ -1,0 +1,9 @@
+#!/bin/bash
+
+set -e
+[ -z "${DEBUG}" ] || set -x
+
+cd "$(dirname "$0")/.."
+
+echo "===> Building all services..."
+COMPOSE_BAKE=true docker-compose --file compose.yml build --progress=plain --no-cache

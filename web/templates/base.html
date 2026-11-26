@@ -1,0 +1,40 @@
+{{define "base"}}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{block "title" .}}Fantasy Draft Assistant{{end}}</title>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 28rem;
+            margin: 4rem auto;
+            padding: 0 1rem;
+            color: #1a1a1a;
+        }
+        h1 { margin-bottom: 1.5rem; }
+        label { display: block; margin-top: 1rem; font-weight: 600; }
+        input {
+            display: block;
+            width: 100%;
+            margin-top: 0.25rem;
+            padding: 0.5rem;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        button {
+            margin-top: 1.5rem;
+            padding: 0.6rem 1.2rem;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .form-error { color: #b00020; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    {{block "content" .}}{{end}}
+</body>
+</html>
+{{end}}

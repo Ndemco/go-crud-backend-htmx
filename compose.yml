@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-fantasy_draft_assistant}
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres}"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+  migrate:
+    image: migrate/migrate:latest
+    volumes:
+      - ./db/migrations:/migrations
+    command:
+      - -path=/migrations
+      - -database=postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-fantasy_draft_assistant}?sslmode=disable
+      - up
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: api
+    image: fantasy-draft-api
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: ${PORT:-8080}
+      APP_ENV: local
+      DATABASE_URL: ${DATABASE_URL:-postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-fantasy_draft_assistant}?sslmode=disable}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  draft-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE: draft-agent
+    image: fantasy-draft-agent
+    environment:
+      APP_ENV: local
+      DATABASE_URL: ${DATABASE_URL:-postgres://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/${DB_NAME:-fantasy_draft_assistant}?sslmode=disable}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  default:
+    name: fantasy-draft-assistant_default
