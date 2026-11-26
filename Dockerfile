@@ -11,7 +11,7 @@ RUN go mod download
 COPY cmd ./cmd
 COPY internal ./internal
 
-# Which binary to build: api or draft-agent
+# Which binary under cmd/ to build
 ARG SERVICE=api
 RUN go build -o /app/bin/service ./cmd/${SERVICE}
 

@@ -1,4 +1,4 @@
-module github.com/ndemco/fantasy-draft-assistant
+module github.com/ndemco/go-crud-backend-htmx
 
 go 1.26.5
 

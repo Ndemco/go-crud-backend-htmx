@@ -6,7 +6,7 @@ import (
 	"log"
 	"net/http"
 
-	"github.com/ndemco/fantasy-draft-assistant/internal/config"
+	"github.com/ndemco/go-crud-backend-htmx/internal/config"
 )
 
 func main() {

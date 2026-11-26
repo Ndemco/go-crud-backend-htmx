@@ -3,8 +3,8 @@ package main
 import (
 	"net/http"
 
-	"github.com/ndemco/fantasy-draft-assistant/internal/auth"
-	"github.com/ndemco/fantasy-draft-assistant/internal/httpx"
+	"github.com/ndemco/go-crud-backend-htmx/internal/auth"
+	"github.com/ndemco/go-crud-backend-htmx/internal/httpx"
 )
 
 func newRouter(authService *auth.Service, p pages) http.Handler {
@@ -26,7 +26,10 @@ func newRouter(authService *auth.Service, p pages) http.Handler {
 
 	mux.Handle("GET /v1/me", authService.RequireAuth(http.HandlerFunc(authService.MeHandler)))
 
-	mux.Handle("GET /home", authService.RequireAuth(http.HandlerFunc(
+	// Page routes redirect to the signup page when unauthenticated, rather
+	// than returning the API's JSON 401.
+	requirePage := authService.RequireAuthRedirect("/")
+	mux.Handle("GET /home", requirePage(http.HandlerFunc(
 		func(w http.ResponseWriter, r *http.Request) {
 			p.render(w, http.StatusOK, "home", auth.AccountFromContext(r.Context()))
 		},

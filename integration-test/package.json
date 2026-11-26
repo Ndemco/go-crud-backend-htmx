@@ -1,7 +1,7 @@
 {
   "name": "integration-test",
   "version": "1.0.0",
-  "description": "Integration tests for the fantasy draft assistant API",
+  "description": "Integration tests for the API",
   "scripts": {
     "test": "PLAYWRIGHT_FORCE_TTY=1 npx playwright test"
   },

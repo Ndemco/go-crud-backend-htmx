@@ -18,8 +18,6 @@ docker-compose -f compose.yml down -v
 
 echo "===> Starting app containers..."
 COMPOSE_BAKE=true docker-compose -f compose.yml build
-# Only start what the API integration suite needs; draft-agent exits
-# immediately once it has something to do and isn't exercised yet.
 docker-compose -f compose.yml up -d --wait postgres migrate api
 
 echo "===> Running integration tests..."

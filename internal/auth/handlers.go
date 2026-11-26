@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/ndemco/fantasy-draft-assistant/internal/httpx"
-	"github.com/ndemco/fantasy-draft-assistant/internal/store"
+	"github.com/ndemco/go-crud-backend-htmx/internal/httpx"
+	"github.com/ndemco/go-crud-backend-htmx/internal/store"
 )
 
 type signUpRequest struct {
@@ -42,7 +42,7 @@ func (s *Service) SignUpHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	httpx.WriteJSON(w, http.StatusCreated, accountResponse(account))
+	httpx.WriteJSON(w, http.StatusCreated, newAccountResponse(account))
 }
 
 // respondSignUpError reports a sign-up failure, rendering an HTML fragment
@@ -87,11 +87,19 @@ func (s *Service) LogoutHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) MeHandler(w http.ResponseWriter, r *http.Request) {
-	httpx.WriteJSON(w, http.StatusOK, accountResponse(AccountFromContext(r.Context())))
+	httpx.WriteJSON(w, http.StatusOK, newAccountResponse(AccountFromContext(r.Context())))
 }
 
-func accountResponse(account *store.Account) map[string]any {
-	return map[string]any{"id": account.ID, "email": account.Email, "name": account.Name}
+// accountResponse is the JSON shape our endpoints return for an account.
+// It deliberately omits PasswordHash and the timestamps.
+type accountResponse struct {
+	ID    string `json:"id"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
+}
+
+func newAccountResponse(account *store.Account) accountResponse {
+	return accountResponse{ID: account.ID, Email: account.Email, Name: account.Name}
 }
 
 func (s *Service) setSessionCookie(w http.ResponseWriter, token string, expiresAt time.Time) {

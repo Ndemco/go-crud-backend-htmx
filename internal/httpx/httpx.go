@@ -56,8 +56,7 @@ func DecodeJSON(r *http.Request, dst any) error {
 
 // Decode decodes a request body into dst based on its Content-Type — JSON for
 // application/json, form values otherwise — then validates it. One handler
-// can therefore serve both the JSON API and an HTMX form post, which is what
-// we relied on Gin's ShouldBind for.
+// can therefore serve both the JSON API and an HTMX form post.
 func Decode(r *http.Request, dst any) error {
 	mediaType, _, err := mime.ParseMediaType(r.Header.Get("Content-Type"))
 	if err == nil && mediaType == "application/json" {
@@ -67,8 +66,7 @@ func Decode(r *http.Request, dst any) error {
 	if err := r.ParseForm(); err != nil {
 		return err
 	}
-	// r.Form, not r.PostForm: query-string values bind too, matching what
-	// Gin's form binding did.
+	// r.Form, not r.PostForm: query-string values bind too.
 	if err := formDecoder.Decode(dst, r.Form); err != nil {
 		return err
 	}
@@ -141,9 +139,8 @@ func (rec *statusRecorder) Write(b []byte) (int, error) {
 }
 
 // Unwrap exposes the underlying ResponseWriter to http.ResponseController, so
-// wrapping a response here doesn't cost handlers access to flushing,
-// hijacking or write deadlines — which the live-draft SSE/WebSocket routes
-// will need.
+// wrapping a response here doesn't cost handlers access to the flushing,
+// hijacking or write deadlines that SSE and WebSocket handlers need.
 func (rec *statusRecorder) Unwrap() http.ResponseWriter {
 	return rec.ResponseWriter
 }

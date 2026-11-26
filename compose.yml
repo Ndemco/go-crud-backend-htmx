@@ -31,7 +31,7 @@ services:
       dockerfile: Dockerfile
       args:
         SERVICE: api
-    image: fantasy-draft-api
+    image: go-crud-backend-htmx-api
     ports:
       - "8080:8080"
     environment:

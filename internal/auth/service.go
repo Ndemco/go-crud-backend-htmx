@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/ndemco/fantasy-draft-assistant/internal/store"
+	"github.com/ndemco/go-crud-backend-htmx/internal/store"
 )
 
 const SessionCookieName = "session_token"

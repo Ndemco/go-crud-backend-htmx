@@ -5,9 +5,9 @@ import (
 	"net/http"
 
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/ndemco/fantasy-draft-assistant/internal/auth"
-	"github.com/ndemco/fantasy-draft-assistant/internal/config"
-	"github.com/ndemco/fantasy-draft-assistant/internal/store"
+	"github.com/ndemco/go-crud-backend-htmx/internal/auth"
+	"github.com/ndemco/go-crud-backend-htmx/internal/config"
+	"github.com/ndemco/go-crud-backend-htmx/internal/store"
 )
 
 // App holds the wired-up dependencies for the API binary.
